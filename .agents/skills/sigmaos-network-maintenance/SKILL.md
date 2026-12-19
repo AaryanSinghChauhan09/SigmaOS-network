@@ -1,6 +1,6 @@
 ---
 name: sigmaos-network-maintenance
-description: Maintain SigmaOS-network (system): Maintain SigmaOS-network implementation, tests, security, and SigmaOS fleet parity.
+description: "Maintain SigmaOS-network (system): Maintain SigmaOS-network implementation, tests, security, and SigmaOS fleet parity."
 ---
 
 # SigmaOS-network Maintenance & Parity Skill
