@@ -7,11 +7,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-network
-- **Description:** (no description)
+- **Description:** Network manager for SigmaOS — link state, connection profiles, and
 - **Implementation:** Rust crate — 1 source file(s), ~494 LOC
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** docs: normalize AGENTS.md title to repo name (2026-12-20)
+- **Last commit:** docs(readme): document NetworkManager model + real CLI (2026-12-20)
 - **Working tree:** clean
 
 ## Connection status
