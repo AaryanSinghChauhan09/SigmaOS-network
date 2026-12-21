@@ -3,7 +3,7 @@
 ## Component
 
 - **Name:** SigmaOS-network
-- **Description:** 
+- **Description:** Network manager for SigmaOS — link state, connection profiles, and
 - **Manifest:** `COMPONENT.toml`
 - **Agent rules:** `AGENTS.md`
 
