@@ -1,6 +1,6 @@
 # SigmaOS-network Component Wiki
 
-SigmaOS SigmaOS-network component
+Network manager for SigmaOS — link state, connection profiles, and
 
 ## Overview
 
