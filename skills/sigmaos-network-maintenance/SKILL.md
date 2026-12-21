@@ -25,12 +25,12 @@ Use this skill whenever modifying `SigmaOS-network` code, tests, manifests, or d
 
 ## 2. Current Status
 
-- **Working State:** Implemented — see STATUS.md
-- **Maturity:** See STATUS.md
+- **Working State:** Alpha — partial implementation, not yet feature-complete
+- **Maturity:** Alpha
 - **Test Evidence:** 20 cargo #[test] cases; see STATUS.md for verification evidence
 - **Next Milestone:** See STATUS.md §1 and wiki REMAINING_WORK.md backlog
 - **CI Workflows:** see .github/workflows/
-- **Git State:** `main` @ bf89ca5; uncommitted changes present
+- **Git State:** `main` @ b8df8ef
 
 ## 3. Rules & Guidelines
 
