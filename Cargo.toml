@@ -3,7 +3,7 @@ name="sigmaos-network"
 version="0.1.0"
 edition="2021"
 license="GPL-3.0-or-later"
-description="SigmaOS: SigmaOS-network"
+description="Network manager for SigmaOS — link state, connection profiles, and interface/address management"
 [[bin]]
 name="sigmaos-network"
 path="src/main.rs"

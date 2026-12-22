@@ -2,7 +2,7 @@
 
 Welcome to the SigmaOS-network documentation.
 
-Network manager for SigmaOS — link state, connection profiles, and
+Network manager for SigmaOS — link state, connection profiles, and interface/address management
 backend selection in the spirit of network-manager / systemd-networkd.
 
 ## Pages

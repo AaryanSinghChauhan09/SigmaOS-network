@@ -7,7 +7,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-network
-- **Description:** Network manager for SigmaOS — link state, connection profiles, and
+- **Description:** Network manager for SigmaOS — link state, connection profiles, and interface/address management interface/address management
 - **Implementation:** Rust — 1 source file(s), ~494 LOC + 1 shell script(s), ~4 LOC
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** no `tests/` dir · **CI workflows:** 1

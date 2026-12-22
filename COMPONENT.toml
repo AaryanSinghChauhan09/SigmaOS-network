@@ -1,6 +1,6 @@
 [component]
 name="SigmaOS-network"
-description = "Network manager for SigmaOS — link state, connection profiles, and"
+description = "Network manager for SigmaOS — link state, connection profiles, and interface/address management"
 tier=1
 language="rust"
 
