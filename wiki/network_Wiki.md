@@ -8,7 +8,7 @@ SigmaOS-network is a SigmaOS component. **Language:** rust · **Tier:** 1
 
 **Provides:** (none declared)
 
-**Depends on:** (none)
+**Depends on:** `SigmaOS-kernel`
 
 **License:** GPL-3.0-or-later · **Maturity:** Implemented
 

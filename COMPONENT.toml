@@ -4,6 +4,10 @@ description = "Network manager for SigmaOS — link state, connection profiles, 
 tier=1
 language="rust"
 
+[contract]
+provides = []
+depends_on = ["SigmaOS-kernel"]
+
 [maturity]
 status = "Alpha"
 test_evidence = "cargo test"
