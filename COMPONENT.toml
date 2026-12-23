@@ -1,6 +1,7 @@
 [component]
 name="SigmaOS-network"
 description = "Network manager for SigmaOS — link state, connection profiles, and interface/address management"
+license = "GPL-3.0-or-later"
 tier=1
 language="rust"
 
