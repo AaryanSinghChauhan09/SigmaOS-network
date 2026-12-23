@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-network` code, tests, manifests, or d
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 1 |
-| **Provides** | "tcp-ip", "tls", "mdns" |
+| **Provides** | None declared |
 | **Depends on** | "SigmaOS-kernel" |
 
 ## 2. Current Status
