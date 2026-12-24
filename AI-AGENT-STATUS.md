@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-network
 - **Description:** Network manager for SigmaOS — link state, connection profiles, and interface/address management
-- **Implementation:** Rust — 1 source file(s), ~494 LOC + 1 shell script(s), ~4 LOC
-- **Language:** rust · **Maturity:** Alpha
+- **Implementation:** Rust — 1 source file(s), ~732 LOC + 1 shell script(s), ~4 LOC
+- **Language:** rust · **Maturity:** Beta
 - **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** docs(readme): add missing Depends-on section for contract dependencies (2026-12-23)
+- **Last commit:** skills: add Kali Linux benchmarks to parity skill (2026-12-24)
 - **Working tree:** clean
 
 ## Connection status
@@ -25,8 +25,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 ## What's next
 
-- **Declared maturity:** `Alpha`
-- **Test evidence:** cargo test
+- **Declared maturity:** `Beta`
+- **Test evidence:** cargo test: 26 tests incl. ifupdown interfaces(5) parse/apply, netmask conversion, failure paths; CI green (run 51561420958); clippy/fmt clean
 - Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
 - Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
 
