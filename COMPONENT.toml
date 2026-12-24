@@ -11,4 +11,4 @@ depends_on = ["SigmaOS-kernel"]
 
 [maturity]
 status = "Alpha"
-test_evidence = "cargo test"
+test_evidence = "cargo test: 26 tests incl. ifupdown interfaces(5) parse/apply, netmask conversion, missing-field failures; clippy/fmt clean"

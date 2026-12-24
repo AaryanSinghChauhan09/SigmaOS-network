@@ -213,6 +213,153 @@ impl NetworkManager {
     }
 }
 
+// ── ifupdown (/etc/network/interfaces) ────────────────────────────────────────
+
+/// One stanza from an interfaces(5) file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct IfaceStanza {
+    pub iface: String,
+    pub family: String,
+    pub auto: bool,
+    pub options: HashMap<String, String>,
+}
+
+/// Parse an interfaces(5) file: `iface`, `auto`/`allow-*`, and `key value`
+/// option lines. `#` comments and blank lines are ignored.
+pub fn parse_interfaces(text: &str) -> Result<Vec<IfaceStanza>, String> {
+    let mut stanzas: Vec<IfaceStanza> = Vec::new();
+    let mut auto_names: Vec<String> = Vec::new();
+    for (lineno, raw) in text.lines().enumerate() {
+        let line = raw.split('#').next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        let mut parts = line.split_whitespace();
+        match parts.next() {
+            Some("iface") => {
+                let name = parts
+                    .next()
+                    .ok_or_else(|| format!("line {}: 'iface' missing name", lineno + 1))?;
+                let family = parts
+                    .next()
+                    .ok_or_else(|| format!("line {}: 'iface' missing family", lineno + 1))?;
+                // ifupdown: `iface <name> <family> <method>` — method is
+                // optional (e.g. `iface eth0 inet manual` may omit it).
+                let method = parts.next();
+                let mut options = HashMap::new();
+                if let Some(m) = method {
+                    options.insert("inet".into(), m.into());
+                }
+                stanzas.push(IfaceStanza {
+                    iface: name.into(),
+                    family: family.into(),
+                    auto: false,
+                    options,
+                });
+            }
+            Some("auto") | Some("allow-auto") | Some("allow-hotplug") => {
+                // `auto` lines usually precede their stanza — defer marking.
+                auto_names.extend(parts.map(str::to_string));
+            }
+            Some(key) => {
+                let value = parts.collect::<Vec<_>>().join(" ");
+                if value.is_empty() {
+                    return Err(format!("line {}: option '{key}' missing value", lineno + 1));
+                }
+                let s = stanzas.last_mut().ok_or_else(|| {
+                    format!(
+                        "line {}: option '{key}' before any iface stanza",
+                        lineno + 1
+                    )
+                })?;
+                s.options.insert(key.into(), value);
+            }
+            None => {}
+        }
+    }
+    for name in &auto_names {
+        if let Some(s) = stanzas.iter_mut().find(|s| s.iface == *name) {
+            s.auto = true;
+        }
+    }
+    Ok(stanzas)
+}
+
+/// Convert a dotted-quad IPv4 netmask to a prefix length.
+pub fn netmask_to_prefix(mask: &str) -> Result<u8, String> {
+    let octets: Vec<u8> = mask
+        .split('.')
+        .map(|o| o.parse::<u8>())
+        .collect::<Result<_, _>>()
+        .map_err(|_| format!("invalid netmask '{mask}'"))?;
+    if octets.len() != 4 {
+        return Err(format!("invalid netmask '{mask}': expected 4 octets"));
+    }
+    let bits: u32 = octets
+        .iter()
+        .fold(0u32, |acc, o| (acc << 8) | u32::from(*o));
+    let inv = !bits;
+    if inv != 0 && inv & (inv + 1) != 0 {
+        return Err(format!("non-contiguous netmask '{mask}'"));
+    }
+    Ok(bits.count_ones() as u8)
+}
+
+/// Apply parsed stanzas to a NetworkManager: inet stanzas become interfaces
+/// with static (address+netmask+gateway) or dhcp configuration.
+pub fn apply_interfaces(m: &mut NetworkManager, text: &str) -> Result<Vec<String>, String> {
+    let stanzas = parse_interfaces(text)?;
+    let mut applied = Vec::new();
+    for s in stanzas {
+        if s.family != "inet" {
+            continue;
+        }
+        validate_interface_name(&s.iface)?;
+        if m.get(&s.iface).is_none() {
+            m.add_interface(Interface::new(&s.iface))?;
+        }
+        if let Some(method) = s.options.get("inet") {
+            match method.as_str() {
+                "dhcp" | "dhcp6" | "auto" => {
+                    m.set_dhcp(&s.iface)?;
+                }
+                "loopback" => {
+                    m.set_static(&s.iface, "127.0.0.1/8", None, &[])?;
+                }
+                "static" | "manual" => {
+                    match (s.options.get("address"), s.options.get("netmask")) {
+                        (Some(address), Some(netmask)) => {
+                            let prefix = netmask_to_prefix(netmask)?;
+                            let cidr = format!("{address}/{prefix}");
+                            let gw = s.options.get("gateway").map(String::as_str);
+                            let dns: Vec<String> = s
+                                .options
+                                .get("dns-nameservers")
+                                .map(|d| d.split_whitespace().map(str::to_string).collect())
+                                .unwrap_or_default();
+                            m.set_static(&s.iface, &cidr, gw, &dns)?;
+                        }
+                        // `manual` stanzas may omit addressing; register only.
+                        _ if method == "manual" => {}
+                        _ => {
+                            return Err(format!(
+                                "{}: static stanza missing 'address'/'netmask'",
+                                s.iface
+                            ));
+                        }
+                    }
+                }
+                other => return Err(format!("{}: unknown inet method '{other}'", s.iface)),
+            }
+        }
+        if s.auto {
+            m.up(&s.iface)?;
+        }
+        applied.push(s.iface);
+    }
+    Ok(applied)
+}
+
 fn default_manager() -> NetworkManager {
     let mut m = NetworkManager::new();
     m.add_interface(Interface::new("eth0")).ok();
@@ -237,6 +384,7 @@ const USAGE: &str = "sigmaos-network — network manager\n\n\
        sigmaos-network set <iface> --ip <CIDR> [--gateway <gw>] [--dns <d>]\n  \
        sigmaos-network connect <iface> <ssid> [--password <pw>]\n  \
        sigmaos-network disconnect <iface>\n  \
+       sigmaos-network load <interfaces-file>\n  \
        sigmaos-network online";
 
 fn usage() -> ! {
@@ -321,6 +469,16 @@ fn main() -> ExitCode {
                 let ssid = args.get(2).ok_or("connect requires <ssid>")?;
                 m.up(n).ok();
                 m.connect_wifi(n, ssid, opt(&args, "--password").as_deref())
+            }
+            "load" => {
+                let path = args.get(1).ok_or("load requires <interfaces-file>")?;
+                let text = std::fs::read_to_string(path)
+                    .map_err(|e| format!("cannot read '{path}': {e}"))?;
+                let names = apply_interfaces(&mut m, &text)?;
+                for n in names {
+                    println!("loaded {n}");
+                }
+                Ok(())
             }
             other => Err(format!("unknown command: '{other}'")),
         }
@@ -490,5 +648,85 @@ mod tests {
         m.connect_wifi("wlan0", "Net", None).unwrap();
         m.down("wlan0").unwrap();
         assert!(m.get("wlan0").unwrap().ssid.is_none());
+    }
+
+    // ── ifupdown interfaces(5) ────────────────────────────────────────────────
+
+    const IFACE_SAMPLE: &str = "\
+# SigmaOS sample
+auto lo eth0
+iface lo inet loopback
+iface eth0 inet static
+    address 192.168.1.10
+    netmask 255.255.255.0
+    gateway 192.168.1.1
+    dns-nameservers 1.1.1.1 8.8.8.8
+iface wlan0 inet dhcp
+";
+
+    #[test]
+    fn parse_interfaces_stanzas_aaa() {
+        // Arrange / Act
+        let stanzas = parse_interfaces(IFACE_SAMPLE).unwrap();
+
+        // Assert
+        assert_eq!(stanzas.len(), 3);
+        assert_eq!(stanzas[0].iface, "lo");
+        assert!(stanzas[0].auto);
+        assert_eq!(stanzas[1].options["inet"], "static");
+        assert_eq!(stanzas[1].options["address"], "192.168.1.10");
+        assert_eq!(stanzas[2].options["inet"], "dhcp");
+    }
+
+    #[test]
+    fn apply_interfaces_static_and_dhcp_aaa() {
+        // Arrange
+        let mut m = NetworkManager::new();
+
+        // Act
+        let applied = apply_interfaces(&mut m, IFACE_SAMPLE).unwrap();
+
+        // Assert
+        assert_eq!(applied, vec!["lo", "eth0", "wlan0"]);
+        let eth0 = m.get("eth0").unwrap();
+        assert_eq!(eth0.address.as_deref(), Some("192.168.1.10"));
+        assert_eq!(eth0.dns, vec!["1.1.1.1", "8.8.8.8"]);
+        assert!(matches!(
+            eth0.mode,
+            AddressMode::Static { ref cidr, .. } if cidr == "192.168.1.10/24"
+        ));
+        assert_eq!(eth0.state, LinkState::Up); // auto eth0
+        assert_eq!(m.get("wlan0").unwrap().mode, AddressMode::Dhcp);
+    }
+
+    #[test]
+    fn apply_interfaces_missing_netmask_fails_aaa() {
+        // Arrange
+        let mut m = NetworkManager::new();
+        let bad = "iface eth9 inet static\n    address 10.0.0.5\n";
+
+        // Act
+        let res = apply_interfaces(&mut m, bad);
+
+        // Assert
+        assert!(res.unwrap_err().contains("netmask"));
+    }
+
+    #[test]
+    fn netmask_to_prefix_valid_aaa() {
+        assert_eq!(netmask_to_prefix("255.255.255.0").unwrap(), 24);
+        assert_eq!(netmask_to_prefix("255.0.0.0").unwrap(), 8);
+        assert_eq!(netmask_to_prefix("255.255.255.255").unwrap(), 32);
+    }
+
+    #[test]
+    fn netmask_to_prefix_noncontiguous_fails_aaa() {
+        assert!(netmask_to_prefix("255.0.255.0").is_err());
+        assert!(netmask_to_prefix("not-a-mask").is_err());
+    }
+
+    #[test]
+    fn parse_interfaces_option_before_iface_fails_aaa() {
+        assert!(parse_interfaces("address 1.2.3.4\n").is_err());
     }
 }
