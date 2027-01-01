@@ -6,7 +6,7 @@ tier=1
 language="rust"
 
 [contract]
-provides = []
+provides = ["network-management", "interface-management", "dhcp-config", "static-ip-config", "ifupdown-parse", "link-state"]
 depends_on = ["SigmaOS-kernel"]
 
 [maturity]
