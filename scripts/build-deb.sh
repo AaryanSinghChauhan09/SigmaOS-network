@@ -89,7 +89,7 @@ Section: utils
 Priority: optional
 Depends: libc6
 Description: Network manager for SigmaOS — link state, connection profiles, and interface/address management
- Network manager for SigmaOS — link state, connection profiles, and interface/address management
+ SigmaOS component: Network manager for SigmaOS — link state, connection profiles, and interface/address management
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
