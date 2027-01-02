@@ -1,6 +1,7 @@
 ## SigmaOS-network
 
 - [Home](Home.md) — SigmaOS-network Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-network — Development Plan
 - [network_Wiki](network_Wiki.md) — SigmaOS-network Component Wiki
 
 ## Fleet
